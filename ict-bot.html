@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICT 2022 · Smart Money Scanner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #080b10;
+    --surface: #0d1117;
+    --surface2: #111820;
+    --border: #1e2d3d;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --red: #ff3366;
+    --yellow: #ffd700;
+    --purple: #a855f7;
+    --text: #e2e8f0;
+    --muted: #4a6080;
+    --glow: 0 0 20px rgba(0, 212, 255, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    padding: 28px 0 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo-main {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+
+  .logo-main span { color: var(--accent); }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .scan-btn {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: #000;
+    border: none;
+    padding: 10px 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scan-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.2);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .scan-btn:hover::before { transform: translateX(0); }
+  .scan-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,255,0.4); }
+  .scan-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.3s;
+  }
+  .status-dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+  .status-dot.scanning { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); animation: pulse 0.5s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* FILTERS BAR */
+  .filters {
+    padding: 16px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .filter-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .filter-chip.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+  }
+
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    margin: 20px 0;
+    border: 1px solid var(--border);
+  }
+
+  .stat-card {
+    background: var(--surface);
+    padding: 16px 20px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    padding-bottom: 40px;
+  }
+
+  /* PAIRS TABLE */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .panel-badge {
+    font-size: 9px;
+    padding: 3px 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(30,45,61,0.5);
+    vertical-align: middle;
+  }
+
+  tr:hover td { background: rgba(0,212,255,0.03); cursor: pointer; }
+  tr.selected td { background: rgba(0,212,255,0.06); }
+
+  .pair-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+  }
+
+  .pair-sub { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+  .price { font-weight: 700; }
+
+  .change-pos { color: var(--green); }
+  .change-neg { color: var(--red); }
+
+  .signal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 700;
+    border: 1px solid;
+  }
+
+  .signal-badge.bullish { color: var(--green); border-color: var(--green); background: rgba(0,255,136,0.06); }
+  .signal-badge.bearish { color: var(--red); border-color: var(--red); background: rgba(255,51,102,0.06); }
+  .signal-badge.neutral { color: var(--muted); border-color: var(--border); }
+  .signal-badge.loading { color: var(--yellow); border-color: var(--yellow); background: rgba(255,215,0,0.06); }
+
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .ict-tags {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .ict-tag {
+    font-size: 8px;
+    padding: 2px 6px;
+    border: 1px solid;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .tag-ob { color: var(--accent); border-color: rgba(0,212,255,0.3); }
+  .tag-fvg { color: var(--purple); border-color: rgba(168,85,247,0.3); }
+  .tag-liq { color: var(--yellow); border-color: rgba(255,215,0,0.3); }
+  .tag-choch { color: var(--accent2); border-color: rgba(255,107,53,0.3); }
+  .tag-bos { color: var(--green); border-color: rgba(0,255,136,0.3); }
+  .tag-pd { color: #e879f9; border-color: rgba(232,121,249,0.3); }
+  .tag-amd { color: var(--accent2); border-color: rgba(255,107,53,0.3); }
+
+  /* ANALYSIS PANEL */
+  .analysis-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .analysis-inner {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    max-height: 700px;
+  }
+
+  .analysis-inner::-webkit-scrollbar { width: 3px; }
+  .analysis-inner::-webkit-scrollbar-track { background: transparent; }
+  .analysis-inner::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .analysis-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    gap: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .analysis-placeholder .icon {
+    font-size: 40px;
+    opacity: 0.3;
+  }
+
+  .analysis-placeholder p {
+    font-size: 10px;
+    letter-spacing: 1px;
+    line-height: 1.8;
+  }
+
+  .analysis-content h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  .analysis-content .pair-meta {
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+  }
+
+  .analysis-section {
+    margin-bottom: 16px;
+  }
+
+  .analysis-section-title {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .analysis-text {
+    font-size: 11px;
+    line-height: 1.8;
+    color: #b0c4d8;
+  }
+
+  .analysis-text strong { color: var(--text); }
+
+  /* Concept pills in analysis */
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .concept-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+  }
+
+  .concept-name {
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .concept-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .concept-val.bull { color: var(--green); }
+  .concept-val.bear { color: var(--red); }
+  .concept-val.neutral { color: var(--muted); }
+  .concept-val.present { color: var(--accent); }
+  .concept-val.warn { color: var(--yellow); }
+
+  /* Streaming text */
+  .streaming {
+    position: relative;
+  }
+
+  .streaming::after {
+    content: '▋';
+    animation: blink 0.7s infinite;
+    color: var(--accent);
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Loading skeleton */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 2px;
+    height: 12px;
+    margin: 6px 0;
+  }
+
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  .scanner-progress {
+    padding: 10px 20px;
+    background: rgba(0,212,255,0.05);
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--muted);
+    display: none;
+  }
+
+  .scanner-progress.visible { display: block; }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    height: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+
+  /* Bias indicator */
+  .bias-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .bias-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; width: 50px; }
+
+  .bias-track {
+    flex: 1;
+    height: 4px;
+    background: var(--surface2);
+    position: relative;
+  }
+
+  .bias-fill {
+    position: absolute;
+    top: 0; bottom: 0;
+    transition: width 1s ease;
+  }
+
+  .bias-fill.bull { background: var(--green); left: 50%; }
+  .bias-fill.bear { background: var(--red); right: 50%; }
+
+  .bias-pct { font-size: 10px; font-weight: 700; width: 40px; text-align: right; }
+
+  /* Scan log */
+  .scan-log {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    font-size: 10px;
+    line-height: 2;
+    max-height: 160px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+  }
+
+  .scan-log::-webkit-scrollbar { width: 3px; }
+  .scan-log::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .log-line { color: var(--muted); }
+  .log-line.ok { color: var(--green); }
+  .log-line.warn { color: var(--yellow); }
+  .log-line.err { color: var(--red); }
+  .log-line.info { color: var(--accent); }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .analysis-inner { max-height: 400px; }
+  }
+
+  .empty-row td {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  .timestamp { font-size: 9px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-main">ICT<span>·</span>2022 <span style="color:var(--muted);font-weight:400">Scanner</span></div>
+      <div class="logo-sub">Smart Money Concept Detector</div>
+    </div>
+    <div class="header-right">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText" style="font-size:10px;color:var(--muted);letter-spacing:1px">IDLE</span>
+      <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ RUN SCAN</button>
+    </div>
+  </header>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <span class="filter-label">Timeframe:</span>
+    <button class="filter-chip active" onclick="setTF(this,'15m')">15M</button>
+    <button class="filter-chip" onclick="setTF(this,'1h')">1H</button>
+    <button class="filter-chip" onclick="setTF(this,'4h')">4H</button>
+    <button class="filter-chip" onclick="setTF(this,'1d')">1D</button>
+    <span class="filter-label" style="margin-left:16px">Bias:</span>
+    <button class="filter-chip active" onclick="toggleBias(this,'all')">ALL</button>
+    <button class="filter-chip" onclick="toggleBias(this,'bullish')">BULLISH</button>
+    <button class="filter-chip" onclick="toggleBias(this,'bearish')">BEARISH</button>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-val" id="statPairs">0</div>
+      <div class="stat-label">Pairs Scanned</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statBull" style="color:var(--green)">0</div>
+      <div class="stat-label">Bullish Setups</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statBear" style="color:var(--red)">0</div>
+      <div class="stat-label">Bearish Setups</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statICT" style="color:var(--accent)">0</div>
+      <div class="stat-label">ICT Confluences</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statHigh">—</div>
+      <div class="stat-label">Highest Conviction</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-grid">
+
+    <!-- LEFT: PAIRS TABLE -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Top 20 Volume · Crypto/USDT</span>
+        <span id="lastUpdate" class="timestamp">—</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Pair</th>
+              <th>Price</th>
+              <th>24h %</th>
+              <th>Volume</th>
+              <th>Bias</th>
+              <th>ICT Signals</th>
+            </tr>
+          </thead>
+          <tbody id="pairsTable">
+            <tr class="empty-row"><td colspan="7">Click "RUN SCAN" to fetch live market data</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scanner-progress" id="scanProgress">
+        <span id="progressText">Scanning markets...</span>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: ANALYSIS PANEL -->
+    <div class="panel analysis-panel">
+      <div class="panel-header">
+        <span class="panel-title">ICT Analysis</span>
+        <span class="panel-badge" id="analysisBadge" style="color:var(--muted);border:1px solid var(--border);font-size:9px;letter-spacing:1px;padding:3px 10px;text-transform:uppercase">SELECT PAIR</span>
+      </div>
+      <div class="analysis-inner" id="analysisPanel">
+        <div class="analysis-placeholder">
+          <div class="icon">◈</div>
+          <p>Select any pair from<br>the table to get a<br>full ICT 2022 breakdown</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let selectedTF = '15m';
+let biasFilter = 'all';
+let pairsData = [];
+let selectedPair = null;
+let isScanning = false;
+let analysisCache = {};
+
+// ─── TOP 20 PAIRS ─────────────────────────────────────────────────────────────
+const TOP_PAIRS = [
+  'BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT',
+  'DOGEUSDT','ADAUSDT','AVAXUSDT','TRXUSDT','SHIBUSDT',
+  'DOTUSDT','LINKUSDT','MATICUSDT','LTCUSDT','NEARUSDT',
+  'UNIUSDT','ATOMUSDT','XLMUSDT','ETCUSDT','FILUSDT'
+];
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function fmt(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(2)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(2)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(2)+'K';
+  return n.toFixed(2);
+}
+
+function fmtPrice(p) {
+  if (p >= 1000) return '$'+p.toFixed(2);
+  if (p >= 1) return '$'+p.toFixed(4);
+  return '$'+p.toFixed(6);
+}
+
+function setTF(el, tf) {
+  selectedTF = tf;
+  document.querySelectorAll('.filter-chip').forEach(c => {
+    if (['15m','1h','4h','1d'].includes(c.textContent.toLowerCase().replace('m','m'))) c.classList.remove('active');
+  });
+  el.classList.add('active');
+}
+
+function toggleBias(el, bias) {
+  biasFilter = bias;
+  document.querySelectorAll('.filter-chip').forEach(c => {
+    if (['all','bullish','bearish'].includes(c.textContent.toLowerCase())) c.classList.remove('active');
+  });
+  el.classList.add('active');
+  renderTable();
+}
+
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot ' + state;
+  txt.textContent = text;
+}
+
+function log(msg, type='') {
+  // silent — no log panel, keep it clean
+}
+
+// ─── FETCH MARKET DATA ────────────────────────────────────────────────────────
+async function fetchMarketData(symbol) {
+  try {
+    const [ticker, klines] = await Promise.all([
+      fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`).then(r=>r.json()),
+      fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${selectedTF}&limit=100`).then(r=>r.json())
+    ]);
+    return { ticker, klines, symbol };
+  } catch(e) {
+    return null;
+  }
+}
+
+// ─── ICT SIGNAL DETECTION ─────────────────────────────────────────────────────
+function detectICTSignals(klines) {
+  if (!klines || klines.length < 20) return { signals: [], bias: 'neutral', score: 0 };
+
+  const candles = klines.map(k => ({
+    time: k[0],
+    open: parseFloat(k[1]),
+    high: parseFloat(k[2]),
+    low: parseFloat(k[3]),
+    close: parseFloat(k[4]),
+    vol: parseFloat(k[5])
+  }));
+
+  const signals = [];
+  const last = candles.length - 1;
+  const c = candles;
+
+  // 1. FAIR VALUE GAP detection
+  for (let i = 2; i <= Math.min(last, 10); i++) {
+    const prev = c[last-i];
+    const mid  = c[last-i+1];
+    const curr = c[last-i+2];
+    if (curr.low > prev.high) signals.push({ type: 'FVG', direction: 'bull', age: i });
+    if (curr.high < prev.low) signals.push({ type: 'FVG', direction: 'bear', age: i });
+  }
+
+  // 2. ORDER BLOCK detection
+  for (let i = 3; i <= Math.min(last, 15); i++) {
+    const ob = c[last-i];
+    const next = c[last-i+1];
+    const isDisplace = Math.abs(next.close - next.open) > Math.abs(ob.close - ob.open) * 1.5;
+    if (isDisplace && next.close > ob.high) signals.push({ type: 'OB', direction: 'bull', age: i });
+    if (isDisplace && next.close < ob.low) signals.push({ type: 'OB', direction: 'bear', age: i });
+  }
+
+  // 3. BREAK OF STRUCTURE
+  const swing5H = Math.max(...c.slice(last-10, last-2).map(x=>x.high));
+  const swing5L = Math.min(...c.slice(last-10, last-2).map(x=>x.low));
+  if (c[last].close > swing5H) signals.push({ type: 'BOS', direction: 'bull', age: 0 });
+  if (c[last].close < swing5L) signals.push({ type: 'BOS', direction: 'bear', age: 0 });
+
+  // 4. CHANGE OF CHARACTER
+  const prevTrend = c[last-5].close > c[last-10].close ? 'bull' : 'bear';
+  const currTrend = c[last].close > c[last-5].close ? 'bull' : 'bear';
+  if (prevTrend !== currTrend) signals.push({ type: 'CHoCH', direction: currTrend, age: 1 });
+
+  // 5. LIQUIDITY SWEEP
+  const recent10H = Math.max(...c.slice(last-10, last).map(x=>x.high));
+  const recent10L = Math.min(...c.slice(last-10, last).map(x=>x.low));
+  if (c[last].high > recent10H && c[last].close < recent10H) signals.push({ type: 'LIQ', direction: 'bear', age: 0 });
+  if (c[last].low < recent10L && c[last].close > recent10L) signals.push({ type: 'LIQ', direction: 'bull', age: 0 });
+
+  // 6. PREMIUM / DISCOUNT
+  const range = c.slice(last-20);
+  const high20 = Math.max(...range.map(x=>x.high));
+  const low20 = Math.min(...range.map(x=>x.low));
+  const eq = (high20 + low20) / 2;
+  const pdZone = c[last].close > eq ? 'premium' : 'discount';
+  signals.push({ type: 'PD', direction: pdZone === 'discount' ? 'bull' : 'bear', age: 0, note: pdZone });
+
+  // 7. AMD (simplified: check for stop hunt + reversal pattern)
+  const prevVolAvg = c.slice(last-10, last-2).reduce((s,x)=>s+x.vol, 0) / 8;
+  const hasVolumeSpike = c[last-1].vol > prevVolAvg * 1.8;
+  const hasReversal = (c[last-1].low < c[last-2].low && c[last].close > c[last-1].high);
+  if (hasVolumeSpike && hasReversal) signals.push({ type: 'AMD', direction: 'bull', age: 1 });
+  const hasRevBear = (c[last-1].high > c[last-2].high && c[last].close < c[last-1].low);
+  if (hasVolumeSpike && hasRevBear) signals.push({ type: 'AMD', direction: 'bear', age: 1 });
+
+  // Compute bias score
+  let bullScore = 0, bearScore = 0;
+  const weights = { BOS: 3, CHoCH: 2, OB: 2, FVG: 1.5, LIQ: 2, PD: 1, AMD: 3 };
+  signals.forEach(s => {
+    const w = weights[s.type] || 1;
+    if (s.direction === 'bull') bullScore += w;
+    else bearScore += w;
+  });
+
+  const bias = bullScore > bearScore + 1 ? 'bullish' : bearScore > bullScore + 1 ? 'bearish' : 'neutral';
+  const score = Math.round(Math.max(bullScore, bearScore));
+
+  return { signals, bias, score, bullScore, bearScore };
+}
+
+// ─── MAIN SCAN ────────────────────────────────────────────────────────────────
+async function startScan() {
+  if (isScanning) return;
+  isScanning = true;
+  pairsData = [];
+  analysisCache = {};
+  selectedPair = null;
+
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ SCANNING...';
+  setStatus('scanning', 'SCANNING');
+
+  document.getElementById('scanProgress').classList.add('visible');
+  document.getElementById('analysisPanel').innerHTML = `<div class="analysis-placeholder"><div class="icon">◈</div><p>Scanning markets...<br>Select a pair when ready</p></div>`;
+  document.getElementById('analysisBadge').textContent = 'SCANNING';
+
+  const tbody = document.getElementById('pairsTable');
+  tbody.innerHTML = '';
+
+  // Skeleton rows
+  for (let i = 0; i < 20; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:60px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:120px"></div></td>`;
+    tbody.appendChild(tr);
+  }
+
+  let processed = 0;
+  let bullCount = 0, bearCount = 0, totalICT = 0;
+  let topPair = null, topScore = 0;
+
+  for (let i = 0; i < TOP_PAIRS.length; i++) {
+    const sym = TOP_PAIRS[i];
+    document.getElementById('progressText').textContent = `Scanning ${sym}... (${i+1}/20)`;
+    document.getElementById('progressFill').style.width = `${((i+1)/20)*100}%`;
+
+    const data = await fetchMarketData(sym);
+    if (data) {
+      const { ticker, klines } = data;
+      const price = parseFloat(ticker.lastPrice);
+      const change = parseFloat(ticker.priceChangePercent);
+      const volume = parseFloat(ticker.quoteVolume);
+      const ict = detectICTSignals(klines);
+
+      const entry = { sym, price, change, volume, ict, klines, ticker };
+      pairsData.push(entry);
+
+      if (ict.bias === 'bullish') bullCount++;
+      if (ict.bias === 'bearish') bearCount++;
+      totalICT += ict.score;
+      if (ict.score > topScore) { topScore = ict.score; topPair = sym.replace('USDT',''); }
+    }
+
+    processed++;
+    document.getElementById('statPairs').textContent = processed;
+    document.getElementById('statBull').textContent = bullCount;
+    document.getElementById('statBear').textContent = bearCount;
+    document.getElementById('statICT').textContent = totalICT;
+    document.getElementById('statHigh').textContent = topPair || '—';
+
+    renderTable();
+  }
+
+  document.getElementById('lastUpdate').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  document.getElementById('scanProgress').classList.remove('visible');
+
+  btn.disabled = false;
+  btn.textContent = '↺ RESCAN';
+  setStatus('live', 'LIVE');
+  isScanning = false;
+}
+
+// ─── RENDER TABLE ─────────────────────────────────────────────────────────────
+function renderTable() {
+  const tbody = document.getElementById('pairsTable');
+  let filtered = [...pairsData];
+  if (biasFilter !== 'all') filtered = filtered.filter(p => p.ict.bias === biasFilter);
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No pairs match the current filter</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((p, i) => {
+    const pairName = p.sym.replace('USDT','');
+    const changeClass = p.change >= 0 ? 'change-pos' : 'change-neg';
+    const changeStr = (p.change >= 0 ? '+' : '') + p.change.toFixed(2) + '%';
+
+    let biasHTML = '';
+    if (p.ict.bias === 'bullish') biasHTML = `<span class="signal-badge bullish"><span class="dot"></span>BULL</span>`;
+    else if (p.ict.bias === 'bearish') biasHTML = `<span class="signal-badge bearish"><span class="dot"></span>BEAR</span>`;
+    else biasHTML = `<span class="signal-badge neutral">NEUTRAL</span>`;
+
+    // Unique ICT signal types
+    const sigTypes = [...new Set(p.ict.signals.map(s=>s.type))];
+    const tagHTML = sigTypes.map(t => {
+      const cls = {
+        FVG:'tag-fvg', OB:'tag-ob', BOS:'tag-bos',
+        CHoCH:'tag-choch', LIQ:'tag-liq', PD:'tag-pd', AMD:'tag-amd'
+      }[t] || '';
+      return `<span class="ict-tag ${cls}">${t}</span>`;
+    }).join('');
+
+    const isSelected = selectedPair === p.sym ? 'selected' : '';
+
+    return `
+      <tr class="${isSelected}" onclick="selectPair('${p.sym}')">
+        <td style="color:var(--muted)">${i+1}</td>
+        <td>
+          <div class="pair-name">${pairName}</div>
+          <div class="pair-sub">USDT · ${selectedTF}</div>
+        </td>
+        <td class="price">${fmtPrice(p.price)}</td>
+        <td class="${changeClass}">${changeStr}</td>
+        <td style="color:var(--muted)">${fmt(p.volume)}</td>
+        <td>${biasHTML}</td>
+        <td><div class="ict-tags">${tagHTML || '<span style="color:var(--muted);font-size:9px">—</span>'}</div></td>
+      </tr>`;
+  }).join('');
+}
+
+// ─── SELECT PAIR & AI ANALYSIS ────────────────────────────────────────────────
+async function selectPair(sym) {
+  selectedPair = sym;
+  renderTable();
+
+  const pair = pairsData.find(p => p.sym === sym);
+  if (!pair) return;
+
+  const panel = document.getElementById('analysisPanel');
+  const badge = document.getElementById('analysisBadge');
+  badge.textContent = sym.replace('USDT','/USDT');
+
+  // Show concept grid while loading AI
+  const sigTypes = [...new Set(pair.ict.signals.map(s=>s.type))];
+  const hasBull = s => pair.ict.signals.some(x=>x.type===s&&x.direction==='bull');
+  const hasBear = s => pair.ict.signals.some(x=>x.type===s&&x.direction==='bear');
+
+  const conceptGrid = ['OB','FVG','BOS','CHoCH','LIQ','PD','AMD'].map(t => {
+    let val, cls;
+    if (hasBull(t)) { val = '▲ BULL'; cls = 'bull'; }
+    else if (hasBear(t)) { val = '▼ BEAR'; cls = 'bear'; }
+    else { val = 'ABSENT'; cls = 'neutral'; }
+    return `
+      <div class="concept-item">
+        <div class="concept-name" style="color:var(--muted)">${t}</div>
+        <div class="concept-val ${cls}">${val}</div>
+      </div>`;
+  }).join('');
+
+  const biasColor = pair.ict.bias === 'bullish' ? 'var(--green)' : pair.ict.bias === 'bearish' ? 'var(--red)' : 'var(--muted)';
+  const biasArrow = pair.ict.bias === 'bullish' ? '▲' : pair.ict.bias === 'bearish' ? '▼' : '◈';
+  const bullPct = pair.ict.bullScore + pair.ict.bearScore > 0 ? Math.round(pair.ict.bullScore / (pair.ict.bullScore + pair.ict.bearScore) * 100) : 50;
+  const bearPct = 100 - bullPct;
+
+  panel.innerHTML = `
+    <div class="analysis-content">
+      <h3>${sym.replace('USDT','')} / USDT</h3>
+      <div class="pair-meta">${selectedTF} · ${new Date().toLocaleTimeString()} · BINANCE</div>
+
+      <div style="padding:12px;background:var(--surface2);border:1px solid var(--border);margin-bottom:16px">
+        <div style="font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Overall Bias</div>
+        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:${biasColor}">${biasArrow} ${pair.ict.bias.toUpperCase()}</div>
+        <div class="bias-bar" style="margin-top:10px">
+          <span class="bias-label">BULL</span>
+          <div class="bias-track">
+            <div class="bias-fill bull" style="width:${bullPct/2}%"></div>
+          </div>
+          <span class="bias-pct" style="color:var(--green)">${bullPct}%</span>
+        </div>
+        <div class="bias-bar">
+          <span class="bias-label">BEAR</span>
+          <div class="bias-track">
+            <div class="bias-fill bear" style="width:${bearPct/2}%"></div>
+          </div>
+          <span class="bias-pct" style="color:var(--red)">${bearPct}%</span>
+        </div>
+      </div>
+
+      <div class="analysis-section">
+        <div class="analysis-section-title">ICT Concepts Detected</div>
+        <div class="concept-grid">${conceptGrid}</div>
+      </div>
+
+      <div class="analysis-section">
+        <div class="analysis-section-title">AI Deep Analysis · ICT 2022</div>
+        <div id="aiStream" class="analysis-text streaming">Generating smart money analysis...</div>
+      </div>
+    </div>`;
+
+  // Call AI
+  await streamICTAnalysis(pair);
+}
+
+// ─── AI STREAMING ANALYSIS ────────────────────────────────────────────────────
+async function streamICTAnalysis(pair) {
+  const aiDiv = document.getElementById('aiStream');
+  if (!aiDiv) return;
+
+  const pairName = pair.sym.replace('USDT','');
+  const sigList = pair.ict.signals.map(s=>`${s.type}(${s.direction}${s.note?','+s.note:''})`).join(', ') || 'none detected';
+
+  // Recent candles summary
+  const candles = pair.klines.slice(-10).map(k =>
+    `O:${parseFloat(k[1]).toFixed(4)} H:${parseFloat(k[2]).toFixed(4)} L:${parseFloat(k[3]).toFixed(4)} C:${parseFloat(k[4]).toFixed(4)}`
+  ).join(' | ');
+
+  const prompt = `You are an expert ICT 2022 (Inner Circle Trader) analyst. Analyze this crypto pair with precision.
+
+Pair: ${pairName}/USDT
+Timeframe: ${pair.ict.bias === 'bullish' ? '🟢' : pair.ict.bias === 'bearish' ? '🔴' : '⚪'} ${selectedTF}
+Current Price: ${fmtPrice(pair.price)}
+24h Change: ${pair.change.toFixed(2)}%
+Overall Bias: ${pair.ict.bias.toUpperCase()} (Bull score: ${pair.ict.bullScore.toFixed(1)}, Bear score: ${pair.ict.bearScore.toFixed(1)})
+
+Detected ICT Signals: ${sigList}
+
+Last 10 candles (${selectedTF}):
+${candles}
+
+Write a concise ICT 2022 analysis covering:
+1. **Market Structure** – Identify BOS/CHoCH, current trend phase
+2. **Order Blocks** – Key OB levels to watch
+3. **Fair Value Gaps** – Any imbalances present
+4. **Liquidity** – Buy/sell side liquidity targets, potential stop hunts
+5. **AMD Model** – Accumulation/Manipulation/Distribution phase
+6. **Premium & Discount** – Where price sits in the current range
+7. **Trade Setup** – Entry conditions, invalidation, potential targets
+
+Be specific, technical, and concise. Use ICT terminology. Max 200 words.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        stream: true,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!response.ok) throw new Error('API error');
+
+    aiDiv.classList.remove('streaming');
+    aiDiv.innerHTML = '';
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let fullText = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const evt = JSON.parse(data);
+          if (evt.type === 'content_block_delta' && evt.delta?.text) {
+            fullText += evt.delta.text;
+            // Render with basic markdown
+            aiDiv.innerHTML = renderMarkdown(fullText) + '<span class="streaming" style="font-size:14px">▋</span>';
+            aiDiv.parentElement.scrollTop = aiDiv.parentElement.scrollHeight;
+          }
+        } catch(e) {}
+      }
+    }
+
+    aiDiv.innerHTML = renderMarkdown(fullText);
+
+  } catch(e) {
+    aiDiv.classList.remove('streaming');
+    aiDiv.innerHTML = generateFallbackAnalysis(pair);
+  }
+}
+
+function renderMarkdown(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^(\d+)\.\s+\*\*(.+?)\*\*/gm, '<br><strong style="color:var(--accent)">$1. $2</strong>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+
+function generateFallbackAnalysis(pair) {
+  const b = pair.ict.bias;
+  const sigs = pair.ict.signals;
+  const hasFVG = sigs.some(s=>s.type==='FVG');
+  const hasOB = sigs.some(s=>s.type==='OB');
+  const hasLiq = sigs.some(s=>s.type==='LIQ');
+
+  return `<strong style="color:var(--accent)">Market Structure:</strong> Price action shows a <strong>${b}</strong> bias on the ${selectedTF} timeframe with a composite score of ${pair.ict.score}.<br><br>
+<strong style="color:var(--accent)">Key Levels:</strong> ${hasOB ? 'Order blocks identified — watch for price to return and react at these institutional zones.' : 'No clear order blocks on current timeframe.'}<br><br>
+<strong style="color:var(--accent)">Imbalances:</strong> ${hasFVG ? 'Fair Value Gaps present. Price may seek to fill these inefficiencies before continuation.' : 'No significant FVGs detected.'}<br><br>
+<strong style="color:var(--accent)">Liquidity:</strong> ${hasLiq ? 'Liquidity sweep detected — possible reversal or continuation play forming.' : 'No liquidity sweeps on recent candles.'}<br><br>
+<em style="color:var(--muted)">Note: Connect to the Anthropic API for full AI-powered analysis.</em>`;
+}
+</script>
+</body>
+</html>
